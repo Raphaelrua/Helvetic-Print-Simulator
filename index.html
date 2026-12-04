@@ -284,8 +284,8 @@ function simulate(S, P, D){
   const gen2 = D.product === 'G2';
   const launch = gen2 && S.product !== 'G2';
   // --- F&E
-  const techG1 = S.techG1 + techGain(P.kTech1, D.feG1, P.techAlpha);
-  const techG2 = S.techG2 + techGain(P.kTech2, D.feG2, P.techAlpha);
+  const techG1 = S.techG1 + techGain(P.kTech1, D.feG1, P.techAlpha1!==undefined ? P.techAlpha1 : P.techAlpha);
+  const techG2 = S.techG2 + techGain(P.kTech2, D.feG2, P.techAlpha2!==undefined ? P.techAlpha2 : P.techAlpha);
   const tech = gen2 ? techG2 : techG1;
   if (gen2 && techG2 < techG1) W.push(['bad','Gen. 2 liegt technisch unter Gen. 1','Die Einführung lohnt sich laut Prognose erst, wenn der Index über dem Vorgänger liegt.']);
   if (gen2 && techG2 < 100) W.push(['bad','Gen. 2 nicht marktreif','Technologieindex unter 100: Kunden meiden das Produkt.']);
@@ -333,7 +333,11 @@ function simulate(S, P, D){
   const qualIdx = 1 + P.trainEff*(D.training/P.trainCost);
   const prodI = einarb*qualIdx*prozIdx*P.motiv;
   // Lernkurve (Produktivitätsindex II) aus kumulierter Fertigung: 40'000 → 1.000, 82'000 → 1.014 (Bericht P2)
-  const learn = Math.pow(Math.max(1, (S.cumProd||40000)/40000), P.learnB);
+  const learn = P.learnTable ? (()=>{ const t=P.learnTable, c=Math.max(t[0][0], S.cumProd||t[0][0]); const n=t.length;
+    if (c<=t[n-1][0]) return interp(t, c);
+    // über dem letzten Berichtswert: mit 80 % der letzten Steigung fortschreiben (Lernkurve flacht ab)
+    return t[n-1][1] + 0.8*(t[n-1][1]-t[n-2][1])/(t[n-1][0]-t[n-2][0])*(c-t[n-1][0]); })()
+    : Math.pow(Math.max(1, (S.cumProd||40000)/40000), P.learnB);
   const prodPerMA = (gen2?P.prodG2:P.prodG1)*prodI*P.prodII*learn;
   const fehl = fertEnd*P.fehl, einsetzbar = fertEnd - fehl;
   const capUnit = gen2 ? P.capG2 : 1;
@@ -633,7 +637,8 @@ const BASE_PAR = {
   gaPrice:2700, gaMax:4000,
   // Löhne TEUR
   wage:{ek:31, vw:29, fert:31, fe:45, vt:41}, hireCost:5, fireCost:10, pension:0.05,
-  fl:{fert:0.101, fe:0.086, vt:0.13, ek:0.11, vw:0.082}, fehl:0.06, newProd:0.8, motiv:1.002, prodII:1.0, learnB:0.0194, trainEff:0.005, trainCost:800,
+  fl:{fert:0.101, fe:0.086, vt:0.13, ek:0.11, vw:0.082}, fehl:0.06, newProd:0.8, motiv:1.002, prodII:1.0, learnB:0.0194, learnTable:[[40000,1.0],[82000,1.014],[144000,1.032]], trainEff:0, trainCost:800,   // Lernkurve laut Berichten P2 und P3. Training: Personalqualifizierungsindex blieb in P3 trotz 1'000 EUR bei 1.000
+ 
   prodG1:50, prodG2:80, capG2:2, otStaff:0.10, otMach:0.05, otFix:2.5, otFactor:1.25, ekEl:1.0, vwEl:0.35,
   spThreshold:0.10,
   // Material
@@ -643,7 +648,8 @@ const BASE_PAR = {
   machCat:{A:{price:20,life:10,cap:14000,fix:0.3,ui:100,rest:0.2}, B:{price:36.1,life:15,cap:25000,fix:2.5,ui:110,rest:0.3}},
   avail:1, inst:1, instVw:1, umweltTable:UMWELT, nachBase:31.0, nachTech:0.0936, nachOT:1.242, band:0.05, eOut:1.5, oneOff:0,
   // F&E
-  kTech1:0.212, kTech2:0.409, techAlpha:0.7,
+  // Berichte P1–P3: Gen. 1 steigt linear mit 0.070 Punkten je MA (38 → 2.66, 42 → 2.94, 45 → 3.15). Gen. 2: 70 MA → 8.0, 100 MA → 11.0
+  kTech1:0.07, techAlpha1:1.0, kTech2:0.180, techAlpha2:0.893, techAlpha:0.7,
   // Finanzen
   uekRate:0.06, kkRate:0.055, lkRate:0.05, wpRate:0.02, tax:0.41
 };
@@ -672,8 +678,14 @@ function parP4(k){
               2:[[30000,668,636],[50000,552,509],[70000,478,403],[1e12,383,350]],
               3:[[30000,674,661],[50000,618,529],[70000,572,419],[1e12,540,363]]},
     matPrem:{1:0.20, 2:0.23, 3:0.23}, payQuota:{1:1.0, 2:0.9, 3:0.5},
-    // Kalibrierung an Bericht P3: Fluktuation, Fehlzeiten, Motivationsindex (0.907), Nachfrage Markt 1 (Modell P3: 48'257, Ist: 44'049 → −8.7 %)
-    fl:{fert:0.148, fe:0.107, vt:0.154, ek:0.12, vw:0.073}, fehl:0.084, motiv:0.907, adjM1:-0.087});
+    // Kalibrierung an Bericht P3 (Rückrechnung P3 mit diesen Werten: Betriebsergebnis 9.45 statt 9.94 MEUR).
+    // HB 3.5.6: Die Motivation wirkt zeitverzögert auf Produktivität und Fehlzeiten. Motivation Vorperiode → Motivationsindex:
+    // P1 47.29 → P2 0.986 (Fehlzeiten 6.5 %), P2 31.38 → P3 0.907 (Fehlzeiten 8.4 %). Motivation P3 = 51.06 → P4 ca. 1.00, Fehlzeiten ca. 6.2 %.
+    // Fluktuation Fertigung: P1 10.1 %, P2 13.0 %, P3 14.8 %. Annahme P4: 13 %.
+    // Nachfrage Markt 1: Modell P3 48'257, Ist 44'049 → −8.7 %.
+    fl:{fert:0.13, fe:0.107, vt:0.154, ek:0.12, vw:0.073}, fehl:0.062, motiv:1.0, adjM1:-0.087,
+    // Nacharbeit je Stück mit Überstunden: P1 48, P2 58.7, P3 60.0 EUR (Ausgleichsgerade). Wertanalyse Gen. 2: 1 MEUR hob den Index von 0.90 auf 0.97
+    nachOT:1.435, nachTech:0.0438, wertEff:0.07});
   p.machCat = {A:{price:24.0,life:10,cap:18000,fix:0.3,ui:105,rest:0.2}, B:{price:38.1,life:15,cap:25000,fix:1.0,ui:115,rest:0.3},
                C:{price:2.2,life:15,cap:25000,fix:6.0,ui:115,rest:0.0}};
   const san = SANIERUNG[k] || [0,0]; p.sanFert = san[0]; p.sanVw = san[1];
@@ -712,7 +724,7 @@ const COMP_HIST ={P0:{cP:3000, cW:6.0, cV:100, cT:100}, P1:{cP:3055.8, cW:6.9, c
   P3:{cP:3080, cW:6.7, cV:107, cT:108.27}};   // P3: Ø U1, U3–U6 laut Marktforschungsbericht P3
 const INFL = {P1:0.02, P2:0.03, P3:0.03};      // Wirtschaftsprognosen; fehlt eine Angabe, gilt die Vorperiode
 const GROWTH = {P1:0, P2:0.0533, P3:-0.05, P4:-0.05}; // P4: Prognose «Rückgang um mehr als 5 %»
-const RATING_IST = {P3:'BB'};   // Rating laut Bericht, bestimmt den Zinszuschlag der Folgeperiode // Marktwachstum Markt 1: P1 in der Basis, P2 laut Bericht +5.3 %, P3 laut Prognose rückläufig (Umsatz −5 bis −10 %)
+const RATING_IST = {P2:'BB', P3:'BB'};   // Rating laut Bericht, bestimmt den Zinszuschlag der Folgeperiode // Marktwachstum Markt 1: P1 in der Basis, P2 laut Bericht +5.3 %, P3 laut Prognose rückläufig (Umsatz −5 bis −10 %)
 const PRICE_TREND = {P3:-0.01};  // Prognose P3: leicht sinkende Verkaufspreise
 function inflOf(k){ for (let i=+k.slice(1); i>=1; i--){ if (INFL['P'+i]!==undefined) return INFL['P'+i]; } return 0.02; }
 function compFor(k){
@@ -755,16 +767,16 @@ const BUILTIN_VARIANTS = [
   // CI, F&E, Ökologie Gen. 2 und Umweltanlagen bleiben fest, weil ihre langfristige Wirkung im Modell fehlt.
   // Stand nach Korrektur Markt 2 (potentielle Nachfrage statt Absatz inkl. Zuteilung). «Empfehlung» wurde über 12 Nachfrage-Szenarien gesucht
   // (Preiswirkung 2.5 bis 4.5, Werbewirkung 0.3 bis 0.8, Nachfrage −7 %, Markt 2 flacher), nicht nur im Basismodell.
-  {period:'P4', name:'Empfehlung P4 (Preis halten, Lager 0)', dec:{...DEC_P4_COMMON, price:3080, p2:28200, adv:8, vt1:150, adv2:1, vt2:20, wertG2:2, order:36572, prod:51000, hf:25, hires:25, kk:17, plan:45300, plan2:4700}},
+  {period:'P4', name:'Empfehlung P4 (Preis halten, Lager 0)', dec:{...DEC_P4_COMMON, price:3080, p2:28200, adv:8, vt1:150, adv2:1, vt2:20, wertG2:2, order:36572, prod:51000, hf:0, hires:0, kk:17, plan:45300, plan2:4700}},
   {period:'P4', name:'Vorsichtig P4 (weniger Werbung, 49 000 Stk)', dec:{...DEC_P4_COMMON, price:3080, p2:29000, adv:7, vt1:130, adv2:1, vt2:20, order:34572, prod:49000, hf:0, hires:0, kk:17, plan:41500, plan2:6400}},
-  {period:'P4', name:'Menge P4 (Preis 2850, nur Basismodell, riskant)', dec:{...DEC_P4_COMMON, price:2850, p2:30000, adv:8, vt1:150, adv2:1, vt2:20, order:55372, prod:69800, hf:570, hires:570, kk:19, plan:63800, plan2:4900}}
+  {period:'P4', name:'Menge P4 (Preis 2850, nur Basismodell, riskant)', dec:{...DEC_P4_COMMON, price:2850, p2:30000, adv:8, vt1:150, adv2:1, vt2:20, order:55372, prod:69800, hf:330, hires:330, kk:19, plan:63800, plan2:4900}}
 ];
 function builtinRun(b){
   const n = +b.period.slice(1);
   const base = n===3 ? parP3() : n===2 ? parP2() : parP4(b.period);
   const P = effPar(b.period, base); P.pnum = n;
   if (base.adjM1!==undefined) P.adj = base.adjM1;
-  if (n>=4){ const dlt = RATING_DELTA[RATING_IST['P'+(n-1)]||'BBB']||0; P.uekRate += dlt; P.lkRate += dlt; }
+  if (n>=3){ const dlt = RATING_DELTA[RATING_IST['P'+(n-1)]||'BBB']||0; P.uekRate += dlt; P.lkRate += dlt; }
   const start = n===3 ? START_P3 : n===2 ? START_P2 : START_P4;
   return {P, r: simulate(clone(start), P, clone(b.dec))};
 }
@@ -828,8 +840,8 @@ function runAll(){
     const base = k==='P1' ? parP1() : k==='P2' ? parP2() : k==='P3' ? parP3() : parP4(k);
     const par = effPar(k, base); par.pnum = pnum(k);
     if (base.adjM1!==undefined) par.adj = base.adjM1;   // Kalibrierung Nachfrage Markt 1 an Ist P3
-    // HB 3.6.4: ab P4 wirkt das Rating der Vorperiode auf die Zinsen. Prognose P4: nur langfristiger Kredit und Überziehungskredit
-    if (pnum(k)>=4){ const pr = cache[prevOf(k)]; const rt = RATING_IST[prevOf(k)] || (pr ? pr.r.rating : 'BBB'); const dlt = RATING_DELTA[rt] || 0;
+    // HB 3.6.4: Das Rating der Vorperiode wirkt auf die Zinsen (Bericht P3: 10 % statt 9 % Überziehungszins bei Rating BB). Prognose P4: nur langfristiger Kredit und Überziehungskredit
+    if (pnum(k)>=3){ const pr = cache[prevOf(k)]; const rt = RATING_IST[prevOf(k)] || (pr ? pr.r.rating : 'BBB'); const dlt = RATING_DELTA[rt] || 0;
       par.uekRate += dlt; par.lkRate += dlt; par.ratingPrev = rt; }
     const r = simulate(start, par, dec);
     cache[k] = {start, r, par, dec};
@@ -1183,7 +1195,7 @@ function tabContent(tab, k, S, r, p){
   if (tab==='varianten'){
     const V = state.variants.filter(v=>v.period===k);
     const cols = [['Absatz','sold_',0],['Umsatz','U',2],['EBIT','ebit',2],['Überschuss','jue',2],['ÜK','uek',2],['EK-Quote','ekq',3],['HK/Stk','hkUnit',0],['Lager FE Ende','fgEnd',0],['Mat.-Lager Ende','matEnd',0]];
-    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>`  : k==='P4' ? `<p class="note">Eingebaut: drei P4-Varianten mit Gen. 2 ab P5. Bewertet wurde der Gewinn P4 abzüglich Gen-1-Restlager, das beim Wechsel wertlos wird. CI, F&amp;E, Ökologie Gen. 2 und Umweltanlagen sind fest, weil ihre langfristige Wirkung im Modell fehlt. «Empfehlung» wurde über mehrere Nachfrage-Szenarien gesucht und fertigt bewusst knapp: Markt 2 wird nur teilweise beliefert. «Menge» ist nur im Basismodell am besten und lässt in schwächeren Szenarien bis 12 900 Stk Lager übrig. Mit «Laden» übernehmt ihr eine Variante in die Entscheide.</p>` : '';
+    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>`  : k==='P4' ? `<p class="note">Eingebaut: drei P4-Varianten mit Gen. 2 ab P5. Bewertet wurde der Gewinn P4 abzüglich Gen-1-Restlager, das beim Wechsel wertlos wird. CI, F&amp;E, Ökologie Gen. 2 und Umweltanlagen sind fest, weil ihre langfristige Wirkung im Modell fehlt. «Empfehlung» wurde über mehrere Nachfrage-Szenarien gesucht und fertigt bewusst knapp: Markt 2 wird nur teilweise beliefert. «Menge» ist nur im Basismodell am besten und lässt in schwächeren Szenarien bis 12 900 Stk Lager übrig. Stand nach Abgleich mit dem Bericht P3: Die Motivation (P3: 51.06) wirkt zeitverzögert, deshalb rechnet P4 wieder mit normaler Produktivität (Motivationsindex 1.00 statt 0.907, Fehlzeiten 6.2 %). Damit braucht die Empfehlung keine Neueinstellungen in der Fertigung. Bleibt die Produktivität so tief wie in P3, reicht das Personal für 51 000 Stk trotzdem knapp ohne Überstunden. Mit «Laden» übernehmt ihr eine Variante in die Entscheide.</p>` : '';
     return `${optNote}<div class="row-actions"><label class="field" style="grid-template-columns:auto 200px" for="var-name"><span>Name</span><span class="in"><input id="var-name" type="text" style="text-align:left" placeholder="z. B. Preis 3050"></span></label><button class="btn primary" id="btn-var">Aktuelle Variante merken</button></div>
       ${V.length? tbl(['Variante','Preis','Fertigung','Einstellungen','Anlagen'].concat(cols.map(c=>c[0])).concat(['']), V.map((v,i)=>[esc(v.name), fmt(v.dec.price,0), fmt(v.dec.prod,0), fmt(v.dec.hires,0), machTxt(v.dec)].concat(cols.map(([_,f,d])=> v.kpi[f]==null ? '–' : f==='ekq'?pct(v.kpi[f],0):fmt(v.kpi[f],d))).concat([`<button class="btn" data-load="${state.variants.indexOf(v)}">Laden</button> <button class="btn" data-del="${state.variants.indexOf(v)}">Löschen</button>`]))
         .concat([{cls:'sum',c:['Aktuell', fmt(D.price,0), fmt(D.prod,0), fmt(D.hires,0), machTxt(D)].concat(cols.map(([_,f,d])=> f==='ekq'?pct(r[f],0):fmt(r[f],d))).concat([''])}]))
@@ -1412,7 +1424,7 @@ function sammelbericht(k){
   // --- Deckblatt
   h += `<section class="page"><h2 class="rt">Sammelbericht Periode ${k.slice(1)} – Simulation</h2>
     <p class="rsub">Helvetic Print AG (Unternehmen 2) · berechnet aus den Entscheiden ${k} · Stand ${today}</p>
-    <p class="rwarn"><b>Wichtig:</b> Dies ist keine TOPSIM-Auswertung, sondern eine Nachrechnung mit einem eigenen Modell. Es trifft den echten Bericht P1 auf ±1 % (EBIT 10.08 statt 10.07 MEUR, Bilanzsumme exakt). Kosten, Kapazität, Personal, Liquidität und Bilanz sind direkt aus den Entscheiden gerechnet. Geschätzt sind die Nachfrage (abhängig von der Konkurrenz), die Einarbeitung und die übrigen Indizes.</p>
+    <p class="rwarn"><b>Wichtig:</b> Dies ist keine TOPSIM-Auswertung, sondern eine Nachrechnung mit einem eigenen Modell. Es trifft den echten Bericht P1 auf ±1 % (EBIT 10.08 statt 10.07 MEUR, Bilanzsumme exakt). Rückrechnung P3 mit den Personalwerten aus dem Bericht: EBIT 9.96 statt 9.94 MEUR. Die Prognose vor P3 lag dagegen bei 24.8 MEUR, weil Nachfrage (−8.7 %), Motivation und Fehlzeiten schlechter ausfielen als angenommen. Kosten, Kapazität, Personal, Liquidität und Bilanz sind direkt aus den Entscheiden gerechnet. Geschätzt sind die Nachfrage (abhängig von der Konkurrenz), die Einarbeitung und die übrigen Indizes.</p>
     <h3 class="rh3">Die wichtigsten Hinweise</h3><ol class="hints">${H.map(x=>`<li>${x}</li>`).join('')}</ol>
     <h3 class="rh3">Szenarien</h3><p class="note">Spalten: Nachfrage Markt 1 je nach Preisen der Konkurrenz (±1.6 %). Zeilen: Leistung der neuen Mitarbeitenden. Basisfall hervorgehoben.</p>${scen.html}
     <h3 class="rh3">Liquiditätsbedarf für Moodle</h3><p>Im Basisfall braucht ihr Ende ${k} einen Überziehungskredit von ca. <b>${fmt(r.uek,1)} MEUR</b> (Spannweite der Szenarien ${fmt(scen.lo,1)}–${fmt(scen.hi,1)} MEUR). Mit Reserve meldet ihr ca. <b>${fmt(Math.ceil(scen.hi),0)} MEUR</b>.</p>
