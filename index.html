@@ -370,8 +370,10 @@ function simulate(S, P, D){
   if (D.m2 && D.vt2>0 && D.p2>0){
     p2eur = D.p2 / P.fx;
     // Markt 2: Kaufkraft in FCU, Referenz = Ø-Preis der Konkurrenz im Marktforschungsbericht; Umsatz in EUR über den Wechselkurs
-    const advF = D.adv2>0 ? Math.pow(D.adv2/P.m2W, P.w) : ((P.pnum||0)>=3 ? Math.pow(0.1/P.m2W, P.w) : 1);
-    d2 = P.m2Base * Math.pow(D.p2/P.m2RefFCU, -P.m2e) * advF * Math.pow(D.vt2/P.m2V, P.v);
+    // Ab P4 eigene Exponenten für Markt 2 (P.m2w, P.m2v): Die Berichte P2/P3 zeigen dort fast nur eine Preiswirkung
+    const w2 = P.m2w!==undefined ? P.m2w : P.w, v2 = P.m2v!==undefined ? P.m2v : P.v;
+    const advF = D.adv2>0 ? Math.pow(D.adv2/P.m2W, w2) : ((P.pnum||0)>=3 ? Math.pow(0.1/P.m2W, w2) : 1);
+    d2 = P.m2Base * Math.pow(D.p2/P.m2RefFCU, -P.m2e) * advF * Math.pow(D.vt2/P.m2V, v2);
   }
   // --- Lager und Absatz
   const fgWrite = launch ? S.fgValue : 0;
@@ -661,8 +663,10 @@ function parP4(k){
   const p = parP3();
   Object.assign(p, {gaPrice:2650, gaMax:6000, fx:11.11, tr1:50, tr2:100, tax:0.41, nkMin:0.35, swapBonus:4.0,
     uekRate:0.095, kkRate:0.05, lkRate:0.035, wpRate:0.031, tenderQty:4000, uiPerMEUR:0.5,
-    // Markt 2 aus Bericht P3: Ø Preis, Werbung und Vertrieb der fünf Konkurrenten; Nachfrage so geschätzt, dass die P3-Entscheide bei +10 % Marktwachstum ca. 13'200 Stk ergeben
-    m2RefFCU:27800, m2W:1.2, m2V:19.4, m2Base:10460,
+    // Markt 2, geschätzt aus dem POTENTIELLEN Absatz aller Anbieter in den Berichten P2 und P3 (10 Werte):
+    // Preiselastizität ca. −8.7, Werbung und Vertrieb fast ohne Wirkung. Eigener potentieller Absatz P3 bei 29'000 FCU, 2.0 MEUR, 30 MA: 6'618 Stk, +10 % Marktwachstum.
+    // Die 11'991 Stk aus P3 enthielten 5'373 Stk von lieferunfähigen Konkurrenten (U1, U5). Damit rechnet das Modell nicht mehr.
+    m2RefFCU:29000, m2W:2.0, m2V:30, m2Base:7280, m2e:8.7, m2w:0.05, m2v:0.15,
     wage:{ek:33.9, vw:31.7, fert:33.9, fe:49.2, vt:44.8},
     matTiers:{1:[[30000,656,680],[50000,623,544],[70000,555,408],[1e12,462,363]],
               2:[[30000,668,636],[50000,552,509],[70000,478,403],[1e12,383,350]],
@@ -749,9 +753,11 @@ const BUILTIN_VARIANTS = [
     hires:50, fires:0, hf:50, training:1000, prozOpt:0, ratA:0, ratB:0, nk:0.40, kk:0, lk:0, wp:0, div:0, plan2:10500}},
   // P4: gerechnet ab den echten Endwerten P3 (START_P4), Gen. 2 ab P5. Gesucht wurde der höchste Gewinn P4 abzüglich Gen-1-Restlager (wird beim Wechsel abgeschrieben).
   // CI, F&E, Ökologie Gen. 2 und Umweltanlagen bleiben fest, weil ihre langfristige Wirkung im Modell fehlt.
-  {period:'P4', name:'Optimum P4 (Modell, Gen 2 ab P5)', dec:{...DEC_P4_COMMON, price:2850, p2:29500, adv:7, vt1:150, order:70001, prod:75300, hf:550, hires:550, kk:19, plan:61700, plan2:12500}},
-  {period:'P4', name:'Empfehlung P4 (weniger Risiko, Lager 0)', dec:{...DEC_P4_COMMON, price:2880, p2:29000, adv:6, vt1:130, order:52800, prod:67200, hf:500, hires:500, kk:17, plan:53000, plan2:13200}},
-  {period:'P4', name:'Vorsichtig P4 (Preis 2990, +200 MA)', dec:{...DEC_P4_COMMON, price:2990, p2:29000, adv:6, vt1:110, order:41950, prod:56300, hf:200, hires:200, kk:17, plan:42100, plan2:13200}}
+  // Stand nach Korrektur Markt 2 (potentielle Nachfrage statt Absatz inkl. Zuteilung). «Empfehlung» wurde über 12 Nachfrage-Szenarien gesucht
+  // (Preiswirkung 2.5 bis 4.5, Werbewirkung 0.3 bis 0.8, Nachfrage −7 %, Markt 2 flacher), nicht nur im Basismodell.
+  {period:'P4', name:'Empfehlung P4 (Preis halten, Lager 0)', dec:{...DEC_P4_COMMON, price:3080, p2:28200, adv:8, vt1:150, adv2:1, vt2:20, wertG2:2, order:36572, prod:51000, hf:25, hires:25, kk:17, plan:45300, plan2:4700}},
+  {period:'P4', name:'Vorsichtig P4 (weniger Werbung, 49 000 Stk)', dec:{...DEC_P4_COMMON, price:3080, p2:29000, adv:7, vt1:130, adv2:1, vt2:20, order:34572, prod:49000, hf:0, hires:0, kk:17, plan:41500, plan2:6400}},
+  {period:'P4', name:'Menge P4 (Preis 2850, nur Basismodell, riskant)', dec:{...DEC_P4_COMMON, price:2850, p2:30000, adv:8, vt1:150, adv2:1, vt2:20, order:55372, prod:69800, hf:570, hires:570, kk:19, plan:63800, plan2:4900}}
 ];
 function builtinRun(b){
   const n = +b.period.slice(1);
@@ -788,6 +794,8 @@ function ensurePeriod(k){
   const par = clone(prev.par); par.oneOff = 0; par.gaMax = 0;
   const dec = clone(prev.dec); dec.sell = []; dec.buyA = 0; dec.buyB = 0; dec.hires = 0; dec.fires = 0; dec.hf = 0; dec.ga = 0; dec.lk = 0; dec.kk = 0; dec.div = 0;
   dec.buyC = 0; dec.tender = 0; dec.tenderWin = false; dec.umwInv = 0; dec.ke = 0; dec.wp = 0;
+  // P4 neu angelegt: mit der eingebauten Empfehlung starten statt mit einer Kopie der Vorperiode (dort fehlen Markt 2, Grossabnehmer, Kapitalerhöhung)
+  if (k==='P4'){ const b = BUILTIN_VARIANTS.find(v => v.period==='P4'); if (b) Object.assign(dec, clone(b.dec)); }
   state.periods[k] = {par, dec, ist:{}};
 }
 /* Startzustand: P1 und P2 aus Berichten, ab P3 aus der Simulation der Vorperiode (mit eingetragenen Ist-Werten überschrieben) */
@@ -1175,7 +1183,7 @@ function tabContent(tab, k, S, r, p){
   if (tab==='varianten'){
     const V = state.variants.filter(v=>v.period===k);
     const cols = [['Absatz','sold_',0],['Umsatz','U',2],['EBIT','ebit',2],['Überschuss','jue',2],['ÜK','uek',2],['EK-Quote','ekq',3],['HK/Stk','hkUnit',0],['Lager FE Ende','fgEnd',0],['Mat.-Lager Ende','matEnd',0]];
-    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>`  : k==='P4' ? `<p class="note">Eingebaut: drei P4-Varianten mit Gen. 2 ab P5. Bewertet wurde der Gewinn P4 abzüglich Gen-1-Restlager, das beim Wechsel wertlos wird. CI, F&amp;E, Ökologie Gen. 2 und Umweltanlagen sind fest, weil ihre langfristige Wirkung im Modell fehlt. «Optimum» setzt auf Menge (24 % Marktanteil, Überstunden, +550 MA) und ist am stärksten vom Modell abhängig. Mit «Laden» übernehmt ihr eine Variante in die Entscheide.</p>` : '';
+    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>`  : k==='P4' ? `<p class="note">Eingebaut: drei P4-Varianten mit Gen. 2 ab P5. Bewertet wurde der Gewinn P4 abzüglich Gen-1-Restlager, das beim Wechsel wertlos wird. CI, F&amp;E, Ökologie Gen. 2 und Umweltanlagen sind fest, weil ihre langfristige Wirkung im Modell fehlt. «Empfehlung» wurde über mehrere Nachfrage-Szenarien gesucht und fertigt bewusst knapp: Markt 2 wird nur teilweise beliefert. «Menge» ist nur im Basismodell am besten und lässt in schwächeren Szenarien bis 12 900 Stk Lager übrig. Mit «Laden» übernehmt ihr eine Variante in die Entscheide.</p>` : '';
     return `${optNote}<div class="row-actions"><label class="field" style="grid-template-columns:auto 200px" for="var-name"><span>Name</span><span class="in"><input id="var-name" type="text" style="text-align:left" placeholder="z. B. Preis 3050"></span></label><button class="btn primary" id="btn-var">Aktuelle Variante merken</button></div>
       ${V.length? tbl(['Variante','Preis','Fertigung','Einstellungen','Anlagen'].concat(cols.map(c=>c[0])).concat(['']), V.map((v,i)=>[esc(v.name), fmt(v.dec.price,0), fmt(v.dec.prod,0), fmt(v.dec.hires,0), machTxt(v.dec)].concat(cols.map(([_,f,d])=> v.kpi[f]==null ? '–' : f==='ekq'?pct(v.kpi[f],0):fmt(v.kpi[f],d))).concat([`<button class="btn" data-load="${state.variants.indexOf(v)}">Laden</button> <button class="btn" data-del="${state.variants.indexOf(v)}">Löschen</button>`]))
         .concat([{cls:'sum',c:['Aktuell', fmt(D.price,0), fmt(D.prod,0), fmt(D.hires,0), machTxt(D)].concat(cols.map(([_,f,d])=> f==='ekq'?pct(r[f],0):fmt(r[f],d))).concat([''])}]))
