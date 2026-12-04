@@ -739,20 +739,40 @@ function defaultState(){
     P3:{par:parP2(), dec:d3, ist:{}} },
     variants:[] };
 }
+// Gemeinsame P4-Entscheide der eingebauten Varianten (Gen. 2 wird vorbereitet, Einführung in P5)
+const DEC_P4_COMMON = {m2:true, adv2:2, vt2:30, ci:1, mafo:true, feG1:20, feG2:125, oekoG1:0, oekoG2:4, wert:0, wertG2:1, ga:6000, tender:2600, tenderWin:false,
+  relaunch:false, product:'G1', supplier:2, buyA:1, buyB:0, buyC:0, sell:['A3'], umwInv:2, prozOpt:0, fires:0, training:0, nk:0.35, lk:24, wp:0, div:0, ke:13.15, ratA:0, ratB:0};
 // Fest eingebaute Varianten: erscheinen in jedem Browser, auch ohne gespeicherte Daten
 const BUILTIN_VARIANTS = [
   {period:'P3', name:'Optimal P3 (Gen 2 ab P4)', dec:{price:3025, adv:8, vt1:130, ci:1, mafo:true, plan:50500, m2:true, p2:30000, adv2:2, vt2:30, ga:7000,
     feG1:42, feG2:120, oekoG1:0, oekoG2:2, wert:0, wertG2:1, product:'G1', relaunch:false, supplier:2, order:70001, prod:67500, buyA:1, buyB:0, sell:['A3'],
-    hires:50, fires:0, hf:50, training:1000, prozOpt:0, ratA:0, ratB:0, nk:0.40, kk:0, lk:0, wp:0, div:0, plan2:10500}}
+    hires:50, fires:0, hf:50, training:1000, prozOpt:0, ratA:0, ratB:0, nk:0.40, kk:0, lk:0, wp:0, div:0, plan2:10500}},
+  // P4: gerechnet ab den echten Endwerten P3 (START_P4), Gen. 2 ab P5. Gesucht wurde der höchste Gewinn P4 abzüglich Gen-1-Restlager (wird beim Wechsel abgeschrieben).
+  // CI, F&E, Ökologie Gen. 2 und Umweltanlagen bleiben fest, weil ihre langfristige Wirkung im Modell fehlt.
+  {period:'P4', name:'Optimum P4 (Modell, Gen 2 ab P5)', dec:{...DEC_P4_COMMON, price:2850, p2:29500, adv:7, vt1:150, order:70001, prod:75300, hf:550, hires:550, kk:19, plan:61700, plan2:12500}},
+  {period:'P4', name:'Empfehlung P4 (weniger Risiko, Lager 0)', dec:{...DEC_P4_COMMON, price:2880, p2:29000, adv:6, vt1:130, order:52800, prod:67200, hf:500, hires:500, kk:17, plan:53000, plan2:13200}},
+  {period:'P4', name:'Vorsichtig P4 (Preis 2990, +200 MA)', dec:{...DEC_P4_COMMON, price:2990, p2:29000, adv:6, vt1:110, order:41950, prod:56300, hf:200, hires:200, kk:17, plan:42100, plan2:13200}}
 ];
+function builtinRun(b){
+  const n = +b.period.slice(1);
+  const base = n===3 ? parP3() : n===2 ? parP2() : parP4(b.period);
+  const P = effPar(b.period, base); P.pnum = n;
+  if (base.adjM1!==undefined) P.adj = base.adjM1;
+  if (n>=4){ const dlt = RATING_DELTA[RATING_IST['P'+(n-1)]||'BBB']||0; P.uekRate += dlt; P.lkRate += dlt; }
+  const start = n===3 ? START_P3 : n===2 ? START_P2 : START_P4;
+  return {P, r: simulate(clone(start), P, clone(b.dec))};
+}
+function kpiOf(r){ return {sold_:r.sold_, U:r.U, ebit:r.ebit, jue:r.jue, uek:r.uek, ekq:r.ekq, hkUnit:r.hkUnit, fgEnd:r.fgEnd, matEnd:r.matEnd}; }
 function addBuiltins(o){
-  o.variants = o.variants || [];
+  // eingebaute Varianten bei jedem Laden neu rechnen, damit Modelländerungen sichtbar werden
+  o.variants = (o.variants || []).filter(v => !v.builtin);
+  const own = o.variants.slice(); o.variants = [];
   for (const b of BUILTIN_VARIANTS){
-    if (o.variants.some(v => v.period===b.period && v.name===b.name)) continue;
-    const P = effPar(b.period, b.period==='P3' ? parP3() : parP2()); P.pnum = +b.period.slice(1);
-    const r = simulate(clone(b.period==='P3' ? START_P3 : START_P2), P, clone(b.dec));
-    o.variants.push({period:b.period, name:b.name, builtin:true, dec:clone(b.dec), par:clone(P), kpi:{sold_:r.sold_, U:r.U, ebit:r.ebit, jue:r.jue, uek:r.uek, ekq:r.ekq, hkUnit:r.hkUnit}});
+    if (own.some(v => v.period===b.period && v.name===b.name)) continue;
+    const {P, r} = builtinRun(b);
+    o.variants.push({period:b.period, name:b.name, builtin:true, dec:clone(b.dec), par:clone(P), kpi:kpiOf(r)});
   }
+  o.variants.push(...own);
   return o;
 }
 function load(){
@@ -1154,10 +1174,10 @@ function tabContent(tab, k, S, r, p){
   }
   if (tab==='varianten'){
     const V = state.variants.filter(v=>v.period===k);
-    const cols = [['Absatz','sold_',0],['Umsatz','U',2],['EBIT','ebit',2],['Überschuss','jue',2],['ÜK','uek',2],['EK-Quote','ekq',3],['HK/Stk','hkUnit',0]];
-    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>` : '';
+    const cols = [['Absatz','sold_',0],['Umsatz','U',2],['EBIT','ebit',2],['Überschuss','jue',2],['ÜK','uek',2],['EK-Quote','ekq',3],['HK/Stk','hkUnit',0],['Lager FE Ende','fgEnd',0],['Mat.-Lager Ende','matEnd',0]];
+    const optNote = k==='P2' ? `<p class="note">Optimiert wurden Fertigungsmenge, Einstellungen und Anlagen. Bewertet wurde der Gewinn aus P2 und P3 zusammen, weil zu viel Personal und Lager erst in P3 teuer werden. Preis, Werbung, Vertrieb, F&E und Einkauf blieben wie in euren Entscheiden.</p>`  : k==='P4' ? `<p class="note">Eingebaut: drei P4-Varianten mit Gen. 2 ab P5. Bewertet wurde der Gewinn P4 abzüglich Gen-1-Restlager, das beim Wechsel wertlos wird. CI, F&amp;E, Ökologie Gen. 2 und Umweltanlagen sind fest, weil ihre langfristige Wirkung im Modell fehlt. «Optimum» setzt auf Menge (24 % Marktanteil, Überstunden, +550 MA) und ist am stärksten vom Modell abhängig. Mit «Laden» übernehmt ihr eine Variante in die Entscheide.</p>` : '';
     return `${optNote}<div class="row-actions"><label class="field" style="grid-template-columns:auto 200px" for="var-name"><span>Name</span><span class="in"><input id="var-name" type="text" style="text-align:left" placeholder="z. B. Preis 3050"></span></label><button class="btn primary" id="btn-var">Aktuelle Variante merken</button></div>
-      ${V.length? tbl(['Variante','Preis','Fertigung','Einstellungen','Anlagen'].concat(cols.map(c=>c[0])).concat(['']), V.map((v,i)=>[esc(v.name), fmt(v.dec.price,0), fmt(v.dec.prod,0), fmt(v.dec.hires,0), machTxt(v.dec)].concat(cols.map(([_,f,d])=> f==='ekq'?pct(v.kpi[f],0):fmt(v.kpi[f],d))).concat([`<button class="btn" data-load="${state.variants.indexOf(v)}">Laden</button> <button class="btn" data-del="${state.variants.indexOf(v)}">Löschen</button>`]))
+      ${V.length? tbl(['Variante','Preis','Fertigung','Einstellungen','Anlagen'].concat(cols.map(c=>c[0])).concat(['']), V.map((v,i)=>[esc(v.name), fmt(v.dec.price,0), fmt(v.dec.prod,0), fmt(v.dec.hires,0), machTxt(v.dec)].concat(cols.map(([_,f,d])=> v.kpi[f]==null ? '–' : f==='ekq'?pct(v.kpi[f],0):fmt(v.kpi[f],d))).concat([`<button class="btn" data-load="${state.variants.indexOf(v)}">Laden</button> <button class="btn" data-del="${state.variants.indexOf(v)}">Löschen</button>`]))
         .concat([{cls:'sum',c:['Aktuell', fmt(D.price,0), fmt(D.prod,0), fmt(D.hires,0), machTxt(D)].concat(cols.map(([_,f,d])=> f==='ekq'?pct(r[f],0):fmt(r[f],d))).concat([''])}]))
         : `<p class="note">Noch keine Varianten für ${k}. Entscheide anpassen, Namen eingeben und merken, dann hier vergleichen.</p>`}`;
   }
@@ -1593,10 +1613,10 @@ document.addEventListener('click', e=>{
     const name = ($('#var-name').value||'').trim() || `Variante ${state.variants.filter(v=>v.period===state.cur).length+1}`;
     const r = cache[state.cur].r;
     state.variants.push({period:state.cur, name, dec:clone(state.periods[state.cur].dec), par:clone(state.periods[state.cur].par),
-      kpi:{sold_:r.sold_, U:r.U, ebit:r.ebit, jue:r.jue, uek:r.uek, ekq:r.ekq, hkUnit:r.hkUnit}});
+      kpi:kpiOf(r)});
     save(); renderResults(); return;
   }
-  if (b.dataset.load!==undefined){ const v = state.variants[+b.dataset.load]; state.periods[v.period].dec = clone(v.dec); state.periods[v.period].par = clone(v.par); save(); renderAll(); return; }
+  if (b.dataset.load!==undefined){ const v = state.variants[+b.dataset.load]; ensurePeriod(v.period); state.cur = v.period; state.periods[v.period].dec = clone(v.dec); state.periods[v.period].par = clone(v.par); save(); renderAll(); return; }
   if (b.dataset.del!==undefined){ state.variants.splice(+b.dataset.del,1); save(); renderResults(); return; }
   if (b.id==='btn-export'){
     const txt = JSON.stringify(state); const ta = $('#io-text'); ta.value = txt;
