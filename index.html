@@ -667,9 +667,25 @@ function defaultState(){
     P3:{par:parP2(), dec:d3, ist:{}} },
     variants:[] };
 }
+// Fest eingebaute Varianten: erscheinen in jedem Browser, auch ohne gespeicherte Daten
+const BUILTIN_VARIANTS = [
+  {period:'P3', name:'Optimal P3 (Gen 2 ab P4)', dec:{price:3025, adv:8, vt1:130, ci:1, mafo:true, plan:50500, m2:true, p2:30000, adv2:2, vt2:30, ga:7000,
+    feG1:42, feG2:120, oekoG1:0, oekoG2:2, wert:0, wertG2:1, product:'G1', relaunch:false, supplier:2, order:70001, prod:67500, buyA:1, buyB:0, sell:['A3'],
+    hires:50, fires:0, hf:50, training:1000, prozOpt:0, ratA:0, ratB:0, nk:0.40, kk:0, lk:0, wp:0, div:0, plan2:10500}}
+];
+function addBuiltins(o){
+  o.variants = o.variants || [];
+  for (const b of BUILTIN_VARIANTS){
+    if (o.variants.some(v => v.period===b.period && v.name===b.name)) continue;
+    const P = effPar(b.period, b.period==='P3' ? parP3() : parP2()); P.pnum = +b.period.slice(1);
+    const r = simulate(clone(b.period==='P3' ? START_P3 : START_P2), P, clone(b.dec));
+    o.variants.push({period:b.period, name:b.name, builtin:true, dec:clone(b.dec), par:clone(P), kpi:{sold_:r.sold_, U:r.U, ebit:r.ebit, jue:r.jue, uek:r.uek, ekq:r.ekq, hkUnit:r.hkUnit}});
+  }
+  return o;
+}
 function load(){
-  try { const s = localStorage.getItem(STORE_KEY); if (s){ const o = JSON.parse(s); if (o && o.periods && o.periods.P1){ o.view = o.view || 'infohub'; return o; } } } catch(e){}
-  const d = defaultState(); d.view = 'infohub'; return d;
+  try { const s = localStorage.getItem(STORE_KEY); if (s){ const o = JSON.parse(s); if (o && o.periods && o.periods.P1){ o.view = o.view || 'infohub'; return addBuiltins(o); } } } catch(e){}
+  const d = defaultState(); d.view = 'infohub'; return addBuiltins(d);
 }
 function save(){ try { localStorage.setItem(STORE_KEY, JSON.stringify(state)); } catch(e){} }
 state = load();
