@@ -484,7 +484,9 @@ function simulate(S, P, D){
   let sozial = 0; for (const d of Object.values(dept)) sozial += sozialCost(d.fires, d.start, P);
   const totFires = Object.values(dept).reduce((a,d)=>a+d.fires,0);
   const totStart = Object.values(dept).reduce((a,d)=>a+d.start,0);
-  if (totFires > 50 || totFires >= 0.05*totStart) W.push(['bad',`Massenentlassung: ${fmt(totFires,0)} Entlassungen`,'Sozialplan mit der Gewerkschaft schriftlich vereinbaren (Formular). Ohne Vereinbarung über 100 MA: Strafe mind. 1.5 Jahreslöhne pro MA.']);
+  const massHB = P.massN!==undefined;
+  if (massHB ? (totFires > P.massN || totFires > P.massShare*totStart) : (totFires > 50 || totFires >= 0.05*totStart)) W.push(['bad',`Massenentlassung: ${fmt(totFires,0)} Entlassungen`,
+    (massHB ? `Handbuch 3.5.5: mehr als ${fmt(P.massN,0)} MA oder mehr als ${fmt(P.massShare*100,0)} % der Belegschaft (${fmt(P.massShare*totStart,0)} MA). ` : 'Schwelle laut früherer Prognose: 5 % der Belegschaft oder mehr als 50 MA. ') + 'Sozialplan mit der Gewerkschaft schriftlich vereinbaren (Formular ProMA). Ohne Bewilligung drohen mind. 1.5 Jahreslöhne Strafe je entlassener Person.']);
   const nk = sumL*D.nk, pens = sumL*P.pension;
   const personal = sumL + nk + pens + hireCost + fireCost + trainCost + sozial;
   if (D.nk < P.nkMin - 1e-9) W.push(['bad',`Personalnebenkosten unter ${fmt(P.nkMin*100,0)} %`,`Der Mindestsatz ist ${fmt(P.nkMin*100,0)} %.`]);
@@ -815,9 +817,11 @@ function parP4(k){
       // Instandhaltungsvertrag je Anlage: Budget MEUR → garantierte Verfügbarkeit
       instTable:[[0.1,0.50],[0.5,0.90],[1.0,1.00],[2.0,1.10],[3.0,1.15],[5.0,1.25]],
       // Copy Budget (Mid-Market): Fertigung, Einkauf, Fremdfertigung, Transport, Zusatzpersonal laut Prognose P5. Nachfrage: Annahmen (bShare, bRef, bE, bW)
-      // Vorgabe Team (5.12.): für P5 gilt nur die Prognose P5, Gen. 2 braucht 1 Kapazitätseinheit je Stück (nicht 2 wie in der Prognose P2).
-      // Die Prognose P5 nennt für Copy Classic keine Leistung je Person: 80 Stk je Person für Gen. 2 bleiben aus der Prognose P2 stehen.
-      capG2:1,
+      // Vorgabe Team (5.12.): für P5 gelten nur die Prognose P5 und das Teilnehmerhandbuch. Die Tabelle «Fertigung von COPY Classic» aus der Prognose P2
+      // (Gen. 2: 2 Kapazitätseinheiten, 80 Stk je Person) entfällt. Handbuch 3.4.2 und 3.5.7.1: 1 Kapazitätseinheit und 50 Stk je Person für Copy Classic.
+      capG2:1, prodG2:50,
+      // Handbuch 3.5.5: Massenentlassung bei mehr als 150 MA oder mehr als 10 % der gesamten Belegschaft (die 5 %/50 MA stammten aus einer früheren Prognose)
+      massN:150, massShare:0.10,
       capB:2, prodB:100, bsB:10, trB:70, digiCostB:1.0,
       bMatTiers:[[20000,332],[40000,309],[60000,287],[1e12,210]], bExtTiers:[[20000,2000],[40000,1940],[60000,1875],[1e12,1815]],
       bEkTab:[[25,6],[40,9],[50,10],[75,13],[100,15],[125,17],[150,19]], bVwTab:[[25,40],[40,60],[50,70],[75,90],[100,105],[125,115],[150,120]],
@@ -1032,7 +1036,7 @@ const DEC_GROUPS = [
     ['tenderWin','Annahme: Zuschlag erhalten (nur für die Planung)','chk'],
     ['_sub','Relaunch und Neueinführung'],
     ['relaunch','Relaunch Copy Classic Gen. 1 (einmalig, +2.5 MEUR Werbung)','chk'],
-    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Ab P5: 1 Kapazitätseinheit je Stück wie Gen. 1. Leistung 80 Stk je Person (Prognose P2, in der Prognose P5 nicht genannt).'],
+    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Ab P5 wie im Handbuch für Copy Classic: 1 Kapazitätseinheit je Stück, 50 Stk je Person.'],
     ['_sub','Marktforschung'],
     ['mafo','Marktforschungsbericht','chk']]},
   {t:'Einkauf und Fertigung', open:true, f:[
