@@ -819,7 +819,8 @@ function parP4(k){
       // Copy Budget (Mid-Market): Fertigung, Einkauf, Fremdfertigung, Transport, Zusatzpersonal laut Prognose P5. Nachfrage: Annahmen (bShare, bRef, bE, bW)
       // Vorgabe Team (5.12.): für P5 gelten nur die Prognose P5 und das Teilnehmerhandbuch. Die Tabelle «Fertigung von COPY Classic» aus der Prognose P2
       // (Gen. 2: 2 Kapazitätseinheiten, 80 Stk je Person) entfällt. Handbuch 3.4.2 und 3.5.7.1: 1 Kapazitätseinheit und 50 Stk je Person für Copy Classic.
-      capG2:1, prodG2:50,
+      // Vorgabe Team (6.12.): Leistung Gen. 2 wieder 80 Stk je Person
+      capG2:1, prodG2:80,
       // Handbuch 3.5.5: Massenentlassung bei mehr als 150 MA oder mehr als 10 % der gesamten Belegschaft (die 5 %/50 MA stammten aus einer früheren Prognose)
       massN:150, massShare:0.10,
       capB:2, prodB:100, bsB:10, trB:70, digiCostB:1.0,
@@ -1036,7 +1037,7 @@ const DEC_GROUPS = [
     ['tenderWin','Annahme: Zuschlag erhalten (nur für die Planung)','chk'],
     ['_sub','Relaunch und Neueinführung'],
     ['relaunch','Relaunch Copy Classic Gen. 1 (einmalig, +2.5 MEUR Werbung)','chk'],
-    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Ab P5 wie im Handbuch für Copy Classic: 1 Kapazitätseinheit je Stück, 50 Stk je Person.'],
+    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Ab P5: 1 Kapazitätseinheit je Stück, 80 Stk je Person (Vorgabe Team).'],
     ['_sub','Marktforschung'],
     ['mafo','Marktforschungsbericht','chk']]},
   {t:'Einkauf und Fertigung', open:true, f:[
