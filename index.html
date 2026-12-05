@@ -760,6 +760,20 @@ const START_P6 = { // Ende P5 laut Einzelberichten P5 (Ist). Bilanz: Aktiva 120.
   gebaeude:15, techG1:110.15, techG2:125.60, cumProd:300831, ratIdx:{A:1,B:1,C:1}, prozIdx:1.007, marketBase:45825, wertIdxG1:1.0, wertIdxG2:1.03,
   eqFix:37.15, swapUsed:true, relaunchUsed:false, tenderDue:null, umwList:[{rbw:0.80, rl:8, afa:0.10},{rbw:1.80, rl:9, afa:0.20}], uiBonus:2.1, trainRef:1000,
   techB:100, wertIdxB:0.90, fgStockB:0, fgValueB:0, matStockB:0, matValueB:0, staffB:{ek:0, vw:0} };
+const START_P7 = { // Ende P6 laut Einzelberichten P6 (Ist). Bilanz: Aktiva 144.42, Passiva 133.26; die Differenz 11.16 sind offene Lieferantenrechnungen (50 % von 18.27 und 25 % von 8.10 MEUR)
+  product:'G2', fgStock:0, fgValue:0, matStock:4545, matValue:2.16, receivables:63.62, payables:11.16, cash:5.12, uek:0, kk:70, wp:0,
+  lks:[{amount:15, rate:0.045, bal:15, age:3}],
+  // Personal laut Personalbericht P6: Einkauf 50 und Verwaltung 269 (in P6 kamen 26 und 93 Personen dazu). Vorsichtig als fester Bestand geführt, nicht als Copy-Budget-Personal
+  vortrag:-16.52, pension:27.63, lossCarry:47.83, staff:{fert:788, fe:145, vt:155, ek:50, vw:269}, prevRevenue:182.65,
+  machines:[
+    {id:'A5',typ:'A',cap:14000,rbw:11.50,rl:5, afa:2.30,fix:0.30,ui:100,rest:0.2},
+    {id:'B6',typ:'B',cap:25000,rbw:24.07,rl:10,afa:2.41,fix:2.50,ui:110,rest:0.3},
+    {id:'A7',typ:'A',cap:18000,rbw:16.80,rl:7, afa:2.40,fix:0.30,ui:105,rest:0.2},
+    {id:'C8',typ:'C',cap:30000,rbw:2.43, rl:14,afa:0.17,fix:8.50,ui:125,rest:0.0},
+    {id:'C9',typ:'C',cap:30000,rbw:2.43, rl:14,afa:0.17,fix:8.50,ui:125,rest:0.0}],
+  gebaeude:14, techG1:110.15, techG2:136.46, cumProd:361671, ratIdx:{A:1,B:1,C:1}, prozIdx:1.007, marketBase:38851, wertIdxG1:1.0, wertIdxG2:1.03,
+  eqFix:37.15, swapUsed:true, relaunchUsed:false, tenderDue:null, umwList:[{rbw:0.70, rl:7, afa:0.10},{rbw:1.60, rl:8, afa:0.20}], uiBonus:2.1, trainRef:1000,
+  techB:100.89, wertIdxB:0.90, fgStockB:0, fgValueB:0, matStockB:0, matValueB:0, staffB:{ek:0, vw:0} };
 const START_P2 = { // Ende P1 laut Sammelbericht P1 (Ist)
   product:'G1', fgStock:0, fgValue:0, matStock:0, matValue:0, receivables:27.26, payables:0, cash:0.10, uek:10.83, kk:0, wp:0, lks:[],
   vortrag:13.08, pension:13.95, lossCarry:0, staff:{fert:851, fe:38, vt:105, ek:21, vw:218}, prevRevenue:147.10,
@@ -806,7 +820,7 @@ function parP3(){ // Wirtschaftsprognose P3
   return p;
 }
 // Eigene Kundenzufriedenheit Markt 1 minus Branchenschnitt im letzten Bericht (wirkt auf die Nachfrage der Folgeperiode)
-const KZ_REL = {P4:0.75, P5:-2.95, P6:-2.79, P7:-2.79};   // P3: 84.44 − 83.69; P4: 70.35 − 73.30; P5: 76.49 − 79.28
+const KZ_REL = {P4:0.75, P5:-2.95, P6:-19.62, P7:-3.0};   // P6: 59.42 − 79.04 laut Marktforschungsbericht P6 (Folge der nicht gedeckten Nachfrage in P5). P7: Annahme, nach voller Lieferung in P6   // P3: 84.44 − 83.69; P4: 70.35 − 73.30; P5: 76.49 − 79.28
 // Markt 2: Bezugswerte je Periode. P4 = Ist (geometrisches Mittel der 6 Anbieter im Bericht P4). P5 = Schätzung: Nachfrage +10 % (Prognose «zweistellig»),
 // Preise in FCU steigen mit dem Wechselkurs 11.11 → 12.50 (so geschehen von P3 auf P4), Technologie der Konkurrenz +3.3 Punkte wie zuletzt
 const M2_REF = {P4:{m2RefFCU:32156, m2Base:14386, m2W:2.1, m2V:27, m2TechRef:111.58},
@@ -814,7 +828,11 @@ const M2_REF = {P4:{m2RefFCU:32156, m2Base:14386, m2W:2.1, m2V:27, m2TechRef:111
                 // P6: Bericht P5 (Ø Preis 34'300 FCU, unser potentieller Absatz 23'502 Stk bei 34'000 FCU und Technologie 125.60 gegenüber Ø 121.66 → 19'377 Stk je Anbieter).
                 // Prognose P6: Markt 2 einstellig rückläufig (Annahme −7 %), 30 bis 50 % der Kunden wechseln zu Copy Budget (Annahme 40 %). Ø Preis +6.5 % wie von P4 auf P5.
                 P6:{m2RefFCU:36500, m2Base:10800, m2W:2.67, m2V:38, m2TechRef:131},
-                P7:{m2RefFCU:36500, m2Base:10800, m2W:2.67, m2V:38, m2TechRef:131}};
+                // P7 (Bericht P6, S. 2): Ø Preis 34'100 FCU; die FCU-Preise blieben von P4 bis P6 trotz Wechselkurs bei rund 34'000. Annahme P7: 33'000 FCU.
+                // Unser potentieller Absatz P6: 12'133 Stk bei 35'000 FCU (+2.64 %) und Technologie 136.46 (Ø 129.99) → rund 15'600 Stk beim Ø-Preis; Prognose P7 «Einbruch»: Annahme −10 %.
+                // Frühere Annahme: Der Euro fällt von 14.29 auf 10.00 FCU. Bisher folgten die FCU-Preise dem Wechselkurs nur teilweise
+                // (Ø in EUR: P4 2'894, P5 2'744, P6 geschätzt 2'554). Annahme P7: Ø 30'000 FCU = 3'000 EUR. Nachfrage laut Prognose P7 «Einbruch»: Annahme −10 %.
+                P7:{m2RefFCU:33000, m2Base:14000, m2W:2.24, m2V:44, m2TechRef:140}};
 // Wirtschaftsprognose P4 (ersetzt Handbuch und frühere Prognosen; fehlende Angaben gelten aus der Vorperiode)
 const ADJ_P6 = 0.19;   // Abgleich P5: Modell 50'380 Stk, potentieller Absatz laut Marktforschungsbericht P5 59'830 Stk (+19 %)
 const SANIERUNG = {P4:[4.0,1.0], P5:[3.0,3.0], P6:[2.5,2.0], P7:[2.0,2.0]};   // [Fertigung, Verwaltung] MEUR
@@ -924,7 +942,29 @@ function parP4(k){
         umweltTable:[[95,10],[100,5],[102.5,3],[105,2],[108,1],[110,0]]});
       p.machCat = {A:{price:25.0,life:10,cap:18000,fix:0.30,ui:115,rest:0.2}, B:{price:40.1,life:15,cap:30000,fix:2.0,ui:125,rest:0.3},
                    C:{price:2.6,life:15,cap:30000,fix:8.0,ui:125,rest:0.0}};
-      if (k!=='P6'){ p.gaMax = 0; p.tenderQty = 0; p.oneOff = 0; p.jobGuarantee = false; }   // P7: noch keine Prognose
+      if (k!=='P6'){
+        // Wirtschaftsprognose P7 (S. 1 bis 3). Fehlen Angaben, gelten die Daten der Vorperiode.
+        Object.assign(p, {gaPrice:2850, gaMax:4000, tenderQty:2500, tenderTech:0, fx:10.0, oneOff:0, jobGuarantee:false,
+          digiCost:1.0, digiCostB:0.8, kkRate:0.045, lkRate:0.03, uekRate:0.15, wpRate:0.03, recQuota:0.80,
+          otFix:4.0, otFactor:1.50, otMach:0.03, otStaff:0.05, nkMin:0.38, hireCost:9, fireCost:15,
+          // Basiskapazität pro Mitarbeiter: Gen. 1 59, Gen. 2 94, Copy Budget 164 (SIP, plus ca. 17 % und 25 %)
+          prodG1:59, prodG2:94, prodB:164,
+          wage:{ek:37.6, vw:35.2, fert:37.6, fe:54.7, vt:49.7},
+          matTiers:{1:[[30000,731,756],[50000,693,606],[70000,617,454],[1e12,515,404]],
+                    2:[[30000,743,708],[50000,614,567],[70000,532,449],[1e12,426,390]],
+                    3:[[30000,750,736],[50000,688,589],[70000,638,466],[1e12,601,404]],
+                    4:[[30000,752,779],[50000,713,624],[70000,636,467],[1e12,530,416]]},
+          bMatTiers:{1:[[20000,364],[40000,339],[60000,315],[1e12,231]], 2:[[30001,364],[50001,315],[70001,279],[1e12,218]], 3:[[30001,364],[50001,302],[70001,267],[1e12,218]]},
+          bExtTiers:{1:[[20000,2615],[40000,2540],[60000,2455],[1e12,2375]], 2:[[20001,2330],[40001,2225],[60001,2155],[1e12,2075]]},
+          // Annahmen bis zum Bericht P6: Copy Budget Markt 1 und 2 wie P6; Preisniveau Copy Budget Markt 2 im gleichen Verhältnis gesenkt wie Copy Classic (31'000 × 30'000 ÷ 36'500 FCU)
+          // Bericht P6, S. 3: Ø Preis Copy Budget Markt 2 30'000 FCU. Potentieller Absatz: U1 73'807 Stk (27'000 FCU), U6 39'931 (28'500), U5 11'417 (31'500), wir 5'050 (33'000)
+          // → rund 20'000 Stk beim Ø-Preis; Annahme P7 −10 %.
+          b2RefFCU:30000, b2Base:18000,
+          // Abgleich P6: Modell mit Kundenzufriedenheit −19.62 ergibt 42'801 Stk, potentieller Absatz laut Bericht P6 40'551 Stk
+          adjM1:0.127, motiv:0.973, fehl:0.046});
+        p.machCat = {A:{price:25.0,life:10,cap:18000,fix:0.30,ui:118,rest:0.25}, B:{price:40.1,life:15,cap:30000,fix:2.0,ui:125,rest:0.3},
+                     C:{price:2.6,life:15,cap:30000,fix:8.5,ui:125,rest:0.0}};
+      }
     }
   }
   return p;
@@ -967,7 +1007,7 @@ const INFL = {P1:0.02, P2:0.03, P3:0.03};      // Wirtschaftsprognosen; fehlt ei
 // Technologie der Konkurrenz ab P5 (Schätzung): U3 und U6 entwickeln Gen. 2 weiter (ca. +10 Punkte je Periode wie wir), weitere Anbieter führen Gen. 2 ein.
 // Die lineare Fortschreibung (115.5) wäre zu tief; ohne diese Korrektur überschätzt das Modell den Absatz mit Gen. 2 deutlich.
 const TECH_EST = {P5:120};
-const GROWTH = {P1:0, P2:0.0533, P3:-0.05, P4:0.0058, P5:0, P6:-0.12, P7:0};   // P6: Prognose «−10 % und mehr», vor allem Copy Classic // P4: Ist laut Bericht (274'336 statt 272'766 Stk; die Prognose nannte −5 %). P5: Prognose «tendenziell konstant»
+const GROWTH = {P1:0, P2:0.0533, P3:-0.05, P4:0.0058, P5:0, P6:-0.12, P7:-0.10};   // P7: Prognose «stark eingetrübt», keine Zahl genannt (Annahme −10 %)   // P6: Prognose «−10 % und mehr», vor allem Copy Classic // P4: Ist laut Bericht (274'336 statt 272'766 Stk; die Prognose nannte −5 %). P5: Prognose «tendenziell konstant»
 const RATING_IST = {P2:'BB', P3:'BB', P4:'A', P5:'CC'};   // Rating laut Bericht, bestimmt den Zinszuschlag der Folgeperiode // Marktwachstum Markt 1: P1 in der Basis, P2 laut Bericht +5.3 %, P3 laut Prognose rückläufig (Umsatz −5 bis −10 %)
 const PRICE_TREND = {P3:-0.01};  // Prognose P3: leicht sinkende Verkaufspreise
 function inflOf(k){ for (let i=+k.slice(1); i>=1; i--){ if (INFL['P'+i]!==undefined) return INFL['P'+i]; } return 0.02; }
@@ -1028,7 +1068,9 @@ const BUILTIN_VARIANTS = [
   {period:'P6', name:'Top', dec:{price:3050, m2:true, p2:35000, adv:6, adv2:2.5, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:2, wert:0, wertG2:1, ga:350, tender:0, tenderWin:false, relaunch:false, product:'G2', supplier:4, order:30001, prod:60840, buyA:0, buyB:0, buyC:2, sell:['A4'], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:0, hires:0, fires:0, training:0, nk:0.36, kk:0, lk:0, wp:0, div:0, ke:0, plan:52600, plan2:7800, bOn:false, bPrice:0, bAdv:0, feB:0, oekoB:0, wertB:0, orderB:0, bExt:4000, prodB:0, planB:0, planRoe:0.24, planCf:-5.9, bOn2:true, bPrice2:33000, bAdv2:0.5, planB2:4000, supplierB:1, bExtSup:2}},
   {period:'P6', name:'Empfehlung P6 (2 Anlagen Typ C, volle Lieferung)', dec:{price:3050, m2:true, p2:35000, adv:7, adv2:3, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:4, wert:0, wertG2:1, ga:350, tender:2600, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:70001, prod:67800, buyA:0, buyB:0, buyC:2, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:110, hires:110, fires:0, training:500, nk:0.36, kk:0, lk:70, wp:0, div:0, ke:0, plan:55000, plan2:12400, bOn:false, bPrice:0, bAdv:0, feB:0, oekoB:0, wertB:0, orderB:0, bExt:0, prodB:0, planB:0, planRoe:0.76, planCf:-16.2, bOn2:false, bPrice2:0, bAdv2:0, planB2:0, supplierB:1, bExtSup:2}},
   {period:'P6', name:'Vergleich P6: ohne neue Anlagen', dec:{price:3050, m2:true, p2:35000, adv:7, adv2:3, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:4, wert:0, wertG2:1, ga:350, tender:2600, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:900, prod:36660, buyA:0, buyB:0, buyC:0, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:0, hires:0, fires:0, training:500, nk:0.36, kk:0, lk:70, wp:0, div:0, ke:0, plan:36300, plan2:0, bOn:false, bPrice:0, bAdv:0, feB:0, oekoB:0, wertB:0, orderB:0, bExt:0, prodB:0, planB:0, planRoe:-0.95, planCf:-17.2, bOn2:false, bPrice2:0, bAdv2:0, planB2:0, supplierB:1, bExtSup:2}},
-  {period:'P6', name:'Option P6: zusätzlich Copy Budget selbst fertigen (3 Typ C)', dec:{price:3050, m2:true, p2:35000, adv:7, adv2:3, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:4, wert:0, wertG2:1, ga:350, tender:2600, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:70001, prod:69700, buyA:0, buyB:0, buyC:3, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:290, hires:290, fires:0, training:500, nk:0.36, kk:0, lk:70, wp:0, div:0, ke:0, plan:55000, plan2:14300, bOn:true, bPrice:2450, bAdv:2, feB:0, oekoB:0, wertB:0, orderB:15400, bExt:0, prodB:13800, planB:13800, planRoe:0.94, planCf:-23.9, bOn2:false, bPrice2:0, bAdv2:0, planB2:0, supplierB:1, bExtSup:2}}
+  {period:'P6', name:'Option P6: zusätzlich Copy Budget selbst fertigen (3 Typ C)', dec:{price:3050, m2:true, p2:35000, adv:7, adv2:3, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:4, wert:0, wertG2:1, ga:350, tender:2600, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:70001, prod:69700, buyA:0, buyB:0, buyC:3, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:290, hires:290, fires:0, training:500, nk:0.36, kk:0, lk:70, wp:0, div:0, ke:0, plan:55000, plan2:14300, bOn:true, bPrice:2450, bAdv:2, feB:0, oekoB:0, wertB:0, orderB:15400, bExt:0, prodB:13800, planB:13800, planRoe:0.94, planCf:-23.9, bOn2:false, bPrice2:0, bAdv2:0, planB2:0, supplierB:1, bExtSup:2}},
+  {period:'P7', name:'Empfehlung P7 (58\'500 Stück, Copy Budget 10\'000 Stück Markt 2, Kredit 40)', dec:{price:3050, m2:true, p2:34000, adv:6, adv2:2.5, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:140, oekoG1:0, oekoG2:2, wert:0, wertG2:1, ga:4000, tender:0, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:53000, prod:58500, buyA:0, buyB:0, buyC:0, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:0, hires:0, fires:0, training:500, nk:0.38, kk:0, lk:40, wp:0, div:0, ke:0, plan:43600, plan2:10900, bOn:false, bPrice:0, bAdv:0, feB:5, oekoB:0, wertB:0, orderB:0, bExt:10000, prodB:0, planB:0, planRoe:0.5, planCf:40, bOn2:true, bPrice2:29000, bAdv2:1, planB2:10000, supplierB:1, bExtSup:2}},
+  {period:'P7', name:'Vergleich P7: ohne Copy Budget', dec:{price:3050, m2:true, p2:34000, adv:6, adv2:2.5, vt1:110, vt2:45, ci:1, mafo:true, feG1:0, feG2:145, oekoG1:0, oekoG2:2, wert:0, wertG2:1, ga:4000, tender:0, tenderWin:false, relaunch:false, product:'G2', supplier:2, order:53000, prod:58500, buyA:0, buyB:0, buyC:0, sell:[], ratA:0, ratB:0, ratC:0, instA:1, instB:1, instC:1, umwInv:0, prozOpt:0, hf:0, hires:0, fires:0, training:500, nk:0.38, kk:0, lk:40, wp:0, div:0, ke:0, plan:43600, plan2:10900, bOn:false, bPrice:0, bAdv:0, feB:0, oekoB:0, wertB:0, orderB:0, bExt:0, prodB:0, planB:0, planRoe:0.5, planCf:40, bOn2:false, bPrice2:0, bAdv2:0, planB2:0, supplierB:1, bExtSup:2}},
 ];
 function builtinRun(b){
   const n = +b.period.slice(1);
@@ -1036,7 +1078,7 @@ function builtinRun(b){
   const P = effPar(b.period, base); P.pnum = n;
   if (base.adjM1!==undefined) P.adj = base.adjM1;
   if (n>=3){ const dlt = RATING_DELTA[RATING_IST['P'+(n-1)]||'BBB']||0; P.uekRate += dlt; P.lkRate += dlt; if (n>=4) P.kkRate += dlt; }
-  const start = n===3 ? START_P3 : n===2 ? START_P2 : n>=6 ? START_P6 : n===5 ? START_P5 : START_P4;
+  const start = n===3 ? START_P3 : n===2 ? START_P2 : n>=7 ? START_P7 : n===6 ? START_P6 : n===5 ? START_P5 : START_P4;
   return {P, r: simulate(clone(start), P, clone(b.dec))};
 }
 function kpiOf(r){ return {sold_:r.sold_, U:r.U, ebit:r.ebit, jue:r.jue, uek:r.uek, ekq:r.ekq, hkUnit:r.hkUnit, fgEnd:r.fgEnd, matEnd:r.matEnd}; }
@@ -1071,6 +1113,7 @@ function ensurePeriod(k){
   // P5 neu angelegt: mit den Eingaben aus der TOPSIM-Maske starten
   if (k==='P5'){ const b = BUILTIN_VARIANTS.find(v => v.period==='P5'); if (b) Object.assign(dec, clone(b.dec)); }
   if (k==='P6'){ const b = BUILTIN_VARIANTS.find(v => v.period==='P6'); if (b) Object.assign(dec, clone(b.dec)); }
+  if (k==='P7'){ const b = BUILTIN_VARIANTS.find(v => v.period==='P7'); if (b) Object.assign(dec, clone(b.dec)); }
   state.periods[k] = {par, dec, ist:{}};
 }
 /* Startzustand: P1 und P2 aus Berichten, ab P3 aus der Simulation der Vorperiode (mit eingetragenen Ist-Werten überschrieben) */
@@ -1092,6 +1135,7 @@ function runAll(){
     if (k==='P4') start = clone(START_P4);   // P4 startet von den echten Endwerten P3
     if (k==='P5') start = clone(START_P5);   // P5 startet von den echten Endwerten P4
     if (k==='P6') start = clone(START_P6);   // P6 startet von den echten Endwerten P5
+    if (k==='P7') start = clone(START_P7);   // P7 startet von den echten Endwerten P6
     const p = state.periods[k];
     if (pnum(k)>=2 && p.dec.supplier===0) p.dec.supplier = 2;
     if (p.dec.plan2===undefined) p.dec.plan2 = 0;
@@ -1253,11 +1297,12 @@ function rdSource(key, k){
   const n = pnum(k);
   if (key==='uiPerMEUR') return 'Annahme (Wirkung nicht bekannt)';
   if (n>=4 && CALIB_KEYS.includes(key)) return 'aus Bericht P4 abgeleitet';
-  if (n>=4 && (key==='uekRate' || key==='lkRate' || key==='kkRate')) return `Prognose ${n===4?'P4':n===5?'P5':n===6?'P6':'P6 (gilt weiter)'} + Rating-Zuschlag Vorperiode`;
+  if (n>=4 && (key==='uekRate' || key==='lkRate' || key==='kkRate')) return `Prognose ${n===4?'P4':n===5?'P5':n===6?'P6':'P7'} + Rating-Zuschlag Vorperiode`;
+  if (n>=7 && (key==='m2Base' || key==='m2RefFCU')) return 'Bericht P6 + Prognose P7 (Schätzung)';
   if (n>=6 && (key==='m2Base' || key==='m2RefFCU')) return 'Bericht P5 + Prognose P6 (Schätzung)';
   if (n>=6 && ['fl.fert','fehl','nachBase'].includes(key)) return 'aus Bericht P5 abgeleitet (Annahme)';
-  if (n===6 && ['gaMax','tenderQty','hireCost','fireCost','otMach','nkMin','oneOff'].includes(key)) return 'Wirtschaftsprognose P6';
-  if (n>=6 && WP5_KEYS.includes(key) && !['tax','sanFert','sanVw'].includes(key)) return n===6 ? 'Wirtschaftsprognose P6' : 'Prognose P6 (gilt weiter)';
+  if (n>=6 && ['gaMax','tenderQty','hireCost','fireCost','otMach','nkMin','oneOff'].includes(key)) return n===6 ? 'Wirtschaftsprognose P6' : 'Wirtschaftsprognose P7';
+  if (n>=6 && WP5_KEYS.includes(key) && !['tax','sanFert','sanVw'].includes(key)) return n===6 ? 'Wirtschaftsprognose P6' : (['tr1','tr2','bsG1','bsG2','lagerMat','lagerFE'].includes(key) ? 'Prognose P6 (gilt weiter)' : 'Wirtschaftsprognose P7');
   if (key==='m2Base' && n>=5) return 'Bericht P4 + 10 % Wachstum (Schätzung)';
   if (key==='m2RefFCU' && n>=5) return 'Bericht P4, mit Wechselkurs fortgeschrieben (Schätzung)';
   if (key==='m2Base' && n===4) return 'Marktforschungsbericht P4 (Ist)';
@@ -1594,6 +1639,7 @@ function viewInfohub(){
 const NEWS = {
   P0:{t:'Ausgangslage', items:['Neuer Vorstand übernimmt das Unternehmen mit dem Farbkopierer Copy Classic (Technologieindex 100).','Vier Anlagen vom Typ A mit 42\'000 Stück Kapazität, Umweltindex im Schnitt 91.5 (Umweltabgabe 1.9 MEUR).','1\'213 Mitarbeitende, davon 852 in der Fertigung; Produktivität 50 Geräte pro Person.','Absatz 43\'000 Stück zu 3\'000 EUR, Umsatz 129 MEUR, Betriebsergebnis 13.91 MEUR.','Überziehungskredit 43.37 MEUR, Rating BB, Eigenkapitalquote 36 %.']},
   P1:{t:'Wirtschaftsprognose Periode 1', items:['BIP ca. +1.5 %, Inflation ca. +2.0 %, Löhne +2.0 %.','Nachfrage nach Farbkopierern je nach Preisniveau +3 bis +5 %, getragen vom Ersatzgeschäft.','Grossabnehmer: bis 4\'000 Geräte zu 2\'700 EUR, ab Werk.','Einstellungskosten sinken auf 5\'000 EUR pro Person.','Massenentlassung ab 5 % der Belegschaft; Sozialplan Pflicht ab 50 Entlassungen, ohne Vereinbarung über 100 MA Strafkosten.','Überstunden: Personal max. 10 %, Anlagen max. 5 %.']},
+  P7:{t:'Wirtschaftsprognose Periode 7', items:['BIP ca. +1.0 %, Lebenshaltungskosten +0.5 %, Löhne ca. +10 %. Personalnebenkosten mindestens 38.0 %.','Markt 1: Aussichten für Copy Classic stark eingetrübt (keine Zahl genannt; Annahme im Modell −10 %). Mid-Market gewinnt an Bedeutung. Markt 2: Einbruch in beiden Segmenten, günstige Produkte bevorzugt.','Wechselkurs 10.00 FCU/EUR (P6: 14.29): Ein Preis in FCU bringt 43 % mehr EUR.','Grossabnehmer: 4\'000 Stück zu 2\'850 EUR. Ausschreibung: 2\'500 Stück Copy Classic Gen. 2 (notfalls Gen. 1) zur Lieferung in P8.','Fertigung: Basiskapazität pro Mitarbeiter Gen. 1 59, Gen. 2 94, Copy Budget 164. Anlage Typ C: sonstige fixe Kosten 8.50 MEUR. Überstunden: Anlagen max. 3 %, Mitarbeiter max. 5 %, sprungfixe Kosten 4.00 MEUR, Zuschlag 50 %.','Zinsen: kurzfristig 4.5 %, langfristig 3.0 %, Überziehungskredit 15.0 %, Wertpapiere 3.0 %. Zahlungsquote der Kunden 80 %.','Digitale Transformation: Copy Classic 1.00 MEUR, Copy Budget 0.80 MEUR. Einstellung 9.00, Entlassung 15.00 TEUR pro Person.','Externe Produktion: Unternehmen können freie Fertigungskapazität untereinander vereinbaren (im Modell nicht abgebildet).','Startwerte P7: echte Endwerte der Periode 6 laut Einzelberichten P6.']},
   P6:{t:'Wirtschaftsprognose Periode 6', items:['Rezession: BIP mehr als −0.5 %, Löhne stabil (Nullrunde gegen Arbeitsplatzgarantie; Entlassungen lösen hohe Abfindungen aus).','Markt 1: Nachfrage −10 % und mehr, vor allem bei Copy Classic; Kunden achten stärker auf den Preis. Markt 2: Rückgang im einstelligen Prozentbereich.','Copy Budget neu auch in Markt 2: 30 bis 50 % der verbleibenden Kunden wechseln, ca. 15\'000 Stück und mehr je Anbieter, falls alle anbieten.','Grossabnehmer: 350 Stück zu 2\'500 EUR. Ausschreibung: 3\'000 Stück zur Lieferung in P7, Technologieindex mind. 105. KaS ist insolvent: für die Lieferung aus P5 gab es nur 700 EUR je Gerät.','Einmalig 2.00 MEUR (Vergleich geistiges Eigentum) und 100 EUR Lizenz je produziertem Gerät, enthalten in den sonstigen variablen Fertigungskosten (Gen. 2: 100, Copy Budget: 60 EUR).','Lagerkosten Fertigprodukte steigen stark: Copy Classic 280, Copy Budget 220 EUR je Stück. Ökologie zählt in beiden Märkten mehr.','Anlagen: A 25.0 MEUR (18\'000 Einheiten, Umweltindex 115), B 40.1 MEUR (30\'000, 125), C 2.6 MEUR Inbetriebnahme plus 8.0 MEUR pro Periode (30\'000, 125). Überstunden Anlagen max. 4 %.','Personal: Einstellung 8, Entlassung 12 TEUR je Person; Pensionsrückstellung 2 %; Überstunden 3.5 MEUR sprungfix plus 45 % Zuschlag. Copy Budget: 130 Stück je Person.','Finanzen: kurzfristig 4.0 %, langfristig 2.5 %, Überziehung 12.0 %, Wertpapiere 2.9 %. Zahlungseingang nur noch 65 % in der Periode. Wechselkurs 14.29 FCU je EUR.','Bericht P5: Gen. 2 braucht 2 Kapazitätseinheiten je Stück. Statt 70\'000 wurden 37\'717 Stück gefertigt; 24\'613 Stück in Markt 1 und 23\'502 Stück in Markt 2 konnten nicht geliefert werden. Periodenfehlbetrag 42.94 MEUR, Rating CC.']},
   P5:{t:'Wirtschaftsprognose Periode 5', items:['BIP −0.5 %, Löhne +1 %. Steuersatz sinkt von 41 auf 24 %.','Umweltindex neu 110 statt 100 gefordert, Strafen verdoppelt; dazu eine CO₂-abhängige Abgabe. Im Simulator als Annahme: Abgabentabelle um 10 Punkte verschoben, Beträge verdoppelt. Unser Wert Ende P4: 103.9.','Markt 1 tendenziell konstant, Markt 2 mit zweistelligem Wachstum. Wechselkurs 12.50 FCU je EUR, Transport Markt 2 90 EUR.','Grossabnehmer KaS: 2\'500 Stück zu 2\'300 EUR. Ausschreibung: 1\'100 Stück, Technologieindex mind. 104.','Überstunden: Zuschlag 40 %, sprungfixe Kosten 4.0 MEUR. Lagerkosten Fertigprodukte 140, Einsatzstoffe 30 EUR je Stück.','Zinsen: kurzfristig 4.5 %, langfristig 3.5 %, Überziehung 11.0 %, Wertpapiere 2.6 %. Zahlungseingang nur noch 75 % in der Periode.','Digitale Transformation: 3.0 MEUR Vertriebssonderkosten. Gen. 1 Einsatzstoffe 5 bis 10 % teurer, neue Staffelpreise hinterlegt.','Anlagen: A 23.0 MEUR, B 36.1 MEUR, C Inbetriebnahme 2.4 MEUR. Neue Modelle mit höherem Umweltindex für P6 angekündigt.','Neu im Simulator wie in der Maske P5: Copy Budget (Nachfrage grob geschätzt), Instandhaltung und Rationalisierung je Anlagentyp, Planwerte. Nicht im Simulator: CO₂-Abgabe und der veränderte Personalbedarf im Einkauf.']},
   P3:{t:'Wirtschaftsprognose Periode 3', items:['BIP unter +1 %, Lebenshaltungskosten +3 %, Löhne +3 %; Leitzins +0.5 Prozentpunkte, Zins Überziehungskredit 9 %.','Markt 1 preissensibler, Absatz tendenziell rückläufig bei leicht sinkenden Preisen (Umsatz −5 bis −10 %). Wichtig: Preis-Leistung und Technik, dazu Umwelt und Betriebskosten.','Markt 2 wächst bis +25 %, die Währung verliert an Wert (10 FCU je EUR).','Grossabnehmer: bis 7\'000 Geräte zu 2\'300 EUR.','Einsatzstoffe bis 10 % teurer; über 70\'000 Stück gilt noch der alte Preis (Lieferant 2: 350 EUR).','Neue Anlagen: A 25 MEUR, 18\'000 Stk, Umweltindex 105; B 40.1 MEUR, Fixkosten 1.0, Umweltindex 115. Überstunden Anlagen max. 7 %.','Austauschprämie Typ A: Anlage A verkaufen und neue A kaufen in derselben Periode, einmal je Unternehmen: P3 6 MEUR, P4 4 MEUR, P5 1 MEUR. Auszahlung bei PROinvest auslösen.','Personalnebenkosten neu selbst festlegen, Minimum 35 %. Training und Prozessoptimierung verfügbar (Prozessoptimierung kann Motivation und Fehlzeiten belasten).','Relaunch von Gen. 1 einmalig möglich, solange Gen. 2 nicht eingeführt ist: +2.5 MEUR Werbung.','Wertanalyse: Index Gen. 2 ohne Investition bei 90. Wettbewerb um F&E-Fachkräfte steigt.']},
@@ -1973,6 +2019,7 @@ document.addEventListener('mousemove', e=>{
 });
 renderAll();
 </script>
+
 
 </body>
 </html>
