@@ -815,6 +815,9 @@ function parP4(k){
       // Instandhaltungsvertrag je Anlage: Budget MEUR → garantierte Verfügbarkeit
       instTable:[[0.1,0.50],[0.5,0.90],[1.0,1.00],[2.0,1.10],[3.0,1.15],[5.0,1.25]],
       // Copy Budget (Mid-Market): Fertigung, Einkauf, Fremdfertigung, Transport, Zusatzpersonal laut Prognose P5. Nachfrage: Annahmen (bShare, bRef, bE, bW)
+      // Vorgabe Team (5.12.): für P5 gilt nur die Prognose P5, Gen. 2 braucht 1 Kapazitätseinheit je Stück (nicht 2 wie in der Prognose P2).
+      // Die Prognose P5 nennt für Copy Classic keine Leistung je Person: 80 Stk je Person für Gen. 2 bleiben aus der Prognose P2 stehen.
+      capG2:1,
       capB:2, prodB:100, bsB:10, trB:70, digiCostB:1.0,
       bMatTiers:[[20000,332],[40000,309],[60000,287],[1e12,210]], bExtTiers:[[20000,2000],[40000,1940],[60000,1875],[1e12,1815]],
       bEkTab:[[25,6],[40,9],[50,10],[75,13],[100,15],[125,17],[150,19]], bVwTab:[[25,40],[40,60],[50,70],[75,90],[100,105],[125,115],[150,120]],
@@ -1029,7 +1032,7 @@ const DEC_GROUPS = [
     ['tenderWin','Annahme: Zuschlag erhalten (nur für die Planung)','chk'],
     ['_sub','Relaunch und Neueinführung'],
     ['relaunch','Relaunch Copy Classic Gen. 1 (einmalig, +2.5 MEUR Werbung)','chk'],
-    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Gen. 2 braucht 2 Kapazitätseinheiten je Stück und schafft 80 Stk je Person (Prognose P2).'],
+    ['product','Neueinführung Copy Classic Gen. 2','sel',[['G1','Nein, Gen. 1 bleibt'],['G2','Ja, Gen. 2 einführen']],'Ab P5: 1 Kapazitätseinheit je Stück wie Gen. 1. Leistung 80 Stk je Person (Prognose P2, in der Prognose P5 nicht genannt).'],
     ['_sub','Marktforschung'],
     ['mafo','Marktforschungsbericht','chk']]},
   {t:'Einkauf und Fertigung', open:true, f:[
@@ -1038,7 +1041,7 @@ const DEC_GROUPS = [
     ['orderB','Copy Budget: Einsatzstoffe/Teile (Einheiten)','Stk',1000,'Lieferant 1. Staffel: unter 20\'000 Stk 332, unter 40\'000 309, unter 60\'000 287, sonst 210 EUR.'],
     ['bExt','Copy Budget: Bezug Fremdfertigung (Stück)','Stk',500,'Staffel: unter 20\'000 Stk 2\'000, unter 40\'000 1\'940, unter 60\'000 1\'875, sonst 1\'815 EUR je Stück. Braucht keine eigene Kapazität.'],
     ['_sub','Fertigung'],
-    ['prod','Fertigungsmenge Copy Classic (Stück)','Stk',500,'Gen. 1: 1 Kapazitätseinheit je Stück. Gen. 2: 2 Kapazitätseinheiten je Stück.'],
+    ['prod','Fertigungsmenge Copy Classic (Stück)','Stk',500,'Copy Classic: 1 Kapazitätseinheit je Stück (Gen. 1 und Gen. 2).'],
     ['prodB','Fertigungsmenge Copy Budget (Stück)','Stk',500,'2 Kapazitätseinheiten je Stück, 100 Stk je Person. Copy Classic hat bei Engpässen Vorrang.'],
     ['_sub','Fertigungsanlagen'],
     ['buyA','Investition: neue Anlagen Typ A','Stk',1],['buyB','Investition: neue Anlagen Typ B','Stk',1],
